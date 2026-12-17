@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Web Scraping & Entity Resolution Agent</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2e;
+      --panel-alt: #1a2340;
+      --border: #293556;
+      --text: #e6ecff;
+      --muted: #9aa8cc;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --bot: #0ea5e9;
+      --bot-hover: #0284c7;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+    h1 { margin: 0; font-size: 1.55rem; font-weight: 700; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+    .caps { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill.active { color: #a7f3d0; border-color: #065f46; background: #064e3b44; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    textarea, input[type="text"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font: inherit;
+    }
+    textarea { min-height: 78px; resize: vertical; }
+    .clue-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .clue-field label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+    .platforms { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--panel-alt); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 10px; font-size: 0.85rem; cursor: pointer;
+    }
+    .examples { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .example-btn {
+      background: transparent; color: var(--muted); border: 1px dashed var(--border);
+      border-radius: 6px; padding: 4px 9px; font-size: 0.78rem; cursor: pointer;
+    }
+    .example-btn:hover { color: var(--text); border-color: var(--accent); }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    button.primary {
+      background: var(--accent); color: white; border: none; border-radius: 8px;
+      padding: 10px 18px; font-weight: 600; cursor: pointer; font-size: 0.92rem;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.bot {
+      background: var(--bot); color: #04131f; border: none; border-radius: 8px;
+      padding: 10px 16px; font-weight: 700; cursor: pointer; font-size: 0.92rem;
+    }
+    button.bot:hover { background: var(--bot-hover); color: white; }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .badge {
+      display: inline-block; font-size: 0.72rem; font-weight: 600;
+      padding: 2px 8px; border-radius: 6px; text-transform: uppercase;
+    }
+    .badge.ok { background: #064e3b; color: #6ee7b7; }
+    .badge.warn { background: #78350f; color: #fcd34d; }
+    .badge.err { background: #7f1d1d; color: #fca5a5; }
+    .cand-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--bg); margin-top: 8px;
+    }
+    .cand-meta { font-size: 0.84rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--bg);
+    }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    pre {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; font-size: 0.8rem; color: #cbd5e1;
+      max-height: 360px;
+    }
+    .hidden { display: none; }
+    a { color: #93c5fd; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>AI Web Scraping & Entity Resolution Agent</h1>
+        <div class="subtitle">5-Stage Discovery &bull; Always-On Bot Finder &bull; Structured Column Formatting</div>
+      </div>
+      <div class="caps" id="caps"></div>
+    </header>
+
+    <div class="card">
+      <textarea id="promptInput" placeholder="e.g. find sundar pichai ceo at google in mountain view on linkedin and instagram"></textarea>
+      <div class="examples">
+        <button class="example-btn" onclick="setExample('Find public details for https://example.com')">Direct Website</button>
+        <button class="example-btn" onclick="setExample('find sarah chen ai product designer at figma in seattle on linkedin and instagram')">Lowercase Clues + Job/Company/Location</button>
+        <button class="example-btn" onclick="setExample('Get @nasa bio and followers on Instagram, X, and TikTok')">Multi-Platform Handle</button>
+      </div>
+
+      <div class="clue-grid">
+        <div class="clue-field">
+          <label for="clueEntity">Entity / Name</label>
+          <input type="text" id="clueEntity" placeholder="Auto-parsed or override..." />
+        </div>
+        <div class="clue-field">
+          <label for="clueJob">Job / Role</label>
+          <input type="text" id="clueJob" placeholder="e.g. CEO, AI Designer" />
+        </div>
+        <div class="clue-field">
+          <label for="clueCompany">Company</label>
+          <input type="text" id="clueCompany" placeholder="e.g. Google, Figma" />
+        </div>
+        <div class="clue-field">
+          <label for="clueLocation">Location</label>
+          <input type="text" id="clueLocation" placeholder="e.g. Seattle, London" />
+        </div>
+        <div class="clue-field">
+          <label for="clueHandle">Handle (Optional)</label>
+          <input type="text" id="clueHandle" placeholder="e.g. sundarpichai" />
+        </div>
+        <div class="clue-field">
+          <label for="clueWebsite">Official Website</label>
+          <input type="text" id="clueWebsite" placeholder="e.g. acme.com" />
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="platforms">
+          <label class="chip"><input type="checkbox" value="instagram" class="plat"> Instagram</label>
+          <label class="chip"><input type="checkbox" value="linkedin" class="plat"> LinkedIn</label>
+          <label class="chip"><input type="checkbox" value="tiktok" class="plat"> TikTok</label>
+          <label class="chip"><input type="checkbox" value="twitter" class="plat"> X / Twitter</label>
+          <label class="chip"><input type="checkbox" value="facebook" class="plat"> Facebook</label>
+          <label class="chip"><input type="checkbox" value="website" class="plat"> Website</label>
+          <label class="chip"><input type="checkbox" id="autoSelect"> Auto-select top match</label>
+          <label class="chip"><input type="checkbox" id="useCache" checked> Use Cache</label>
+        </div>
+        <div class="btn-row">
+          <button class="bot" id="botBtn" onclick="runScrape(true)">Bot Find (All Matches)</button>
+          <button class="primary" id="runBtn" onclick="runScrape(false)">Run Agent</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="cluesCard" class="card hidden">
+      <h3>Stage 1: Parsed Columns</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Entity</th>
+              <th>Job / Role</th>
+              <th>Company</th>
+              <th>Location</th>
+              <th>Handle</th>
+              <th>Website</th>
+              <th>Platforms</th>
+            </tr>
+          </thead>
+          <tbody id="cluesTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="recordsCard" class="card hidden">
+      <h3>Structured Profile Columns</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Entity</th>
+              <th>Job</th>
+              <th>Company</th>
+              <th>Location</th>
+              <th>Platform</th>
+              <th>Handle</th>
+              <th>Confidence</th>
+              <th>Status</th>
+              <th>URL</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="botFinderCard" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h3 style="margin:0;">Bot Finder & Candidate Matches (Always Available)</h3>
+        <div class="btn-row">
+          <button class="bot" onclick="runScrape(true)">Re-Run Bot Find with Edited Clues</button>
+          <button class="primary" onclick="scrapeSelected()">Scrape Selected Profiles</button>
+        </div>
+      </div>
+      <div class="cand-meta" style="margin-top:6px;">
+        Pick any exact match below or adjust Entity / Job / Company / Location above and click <strong>Re-Run Bot Find</strong>.
+      </div>
+      <div id="botFinderBody" style="margin-top:10px;"></div>
+    </div>
+
+    <div id="resultsCard" class="card hidden">
+      <h3>Unified Extraction Cards</h3>
+      <div id="resultsBody" class="grid"></div>
+    </div>
+
+    <div id="rawCard" class="card hidden">
+      <h3>Raw JSON Response (Formatted Columns & Payloads)</h3>
+      <pre id="rawJson"></pre>
+    </div>
+  </div>
+
+  <script>
+    function setExample(text) {
+      document.getElementById('promptInput').value = text;
+      ['clueEntity','clueJob','clueCompany','clueLocation','clueHandle','clueWebsite'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        const caps = document.getElementById('caps');
+        caps.innerHTML = Object.entries(data.capabilities || {})
+          .map(([k, v]) => `<span class="pill ${v ? 'active' : ''}">${k.replaceAll('_', ' ')}: ${v ? 'ON' : 'OFF'}</span>`)
+          .join('');
+      } catch (e) {}
+    }
+
+    async function runScrape(botFind) {
+      const prompt = document.getElementById('promptInput').value.trim();
+      if (!prompt) return;
+      const platforms = Array.from(document.querySelectorAll('.plat:checked')).map(el => el.value);
+      const autoSelect = document.getElementById('autoSelect').checked;
+      const useCache = document.getElementById('useCache').checked;
+
+      const payload = {
+        prompt,
+        entity: document.getElementById('clueEntity').value.trim(),
+        job: document.getElementById('clueJob').value.trim(),
+        company: document.getElementById('clueCompany').value.trim(),
+        location: document.getElementById('clueLocation').value.trim(),
+        handle: document.getElementById('clueHandle').value.trim(),
+        website_domain: document.getElementById('clueWebsite').value.trim(),
+        platforms,
+        auto_select_top: autoSelect,
+        bot_find: !!botFind,
+        use_cache: useCache,
+      };
+
+      const runBtn = document.getElementById('runBtn');
+      const botBtn = document.getElementById('botBtn');
+      runBtn.disabled = true;
+      botBtn.disabled = true;
+      try {
+        const res = await fetch('/api/scrape', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        renderResponse(data);
+      } finally {
+        runBtn.disabled = false;
+        botBtn.disabled = false;
+      }
+    }
+
+    async function scrapeSelected() {
+      const urls = Array.from(document.querySelectorAll('.cand-pick:checked')).map(el => el.value);
+      if (!urls.length) return;
+      const prompt = document.getElementById('promptInput').value.trim();
+      const useCache = document.getElementById('useCache').checked;
+      const res = await fetch('/api/select', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, selected_urls: urls, use_cache: useCache })
+      });
+      const data = await res.json();
+      renderResponse(data);
+    }
+
+    function renderResponse(data) {
+      const c = data.clues || {};
+      // Sync parsed columns into clue inputs so user can refine them anytime
+      if (!document.getElementById('clueEntity').value && (c.entity || c.entity_name)) {
+        document.getElementById('clueEntity').value = c.entity || c.entity_name;
+      }
+      if (!document.getElementById('clueJob').value && (c.job || c.role_or_niche)) {
+        document.getElementById('clueJob').value = c.job || c.role_or_niche;
+      }
+      if (!document.getElementById('clueCompany').value && c.company) {
+        document.getElementById('clueCompany').value = c.company;
+      }
+      if (!document.getElementById('clueLocation').value && c.location) {
+        document.getElementById('clueLocation').value = c.location;
+      }
+      if (!document.getElementById('clueHandle').value && c.possible_handle) {
+        document.getElementById('clueHandle').value = c.possible_handle;
+      }
+      if (!document.getElementById('clueWebsite').value && c.website_domain) {
+        document.getElementById('clueWebsite').value = c.website_domain;
+      }
+
+      document.getElementById('cluesCard').classList.remove('hidden');
+      document.getElementById('cluesTableBody').innerHTML = `
+        <tr>
+          <td>${esc(c.entity || c.entity_name || '-')}</td>
+          <td>${esc(c.job || c.role_or_niche || '-')}</td>
+          <td>${esc(c.company || '-')}</td>
+          <td>${esc(c.location || '-')}</td>
+          <td>${esc(c.possible_handle || '-')}</td>
+          <td>${esc(c.website_domain || '-')}</td>
+          <td>${esc((c.platforms || []).join(', '))}</td>
+        </tr>
+      `;
+
+      // Structured Profile Columns table
+      const records = data.records || [];
+      const recordsCard = document.getElementById('recordsCard');
+      if (records.length) {
+        recordsCard.classList.remove('hidden');
+        document.getElementById('recordsBody').innerHTML = records.map(r => `
+          <tr>
+            <td><strong>${esc(r.entity || '-')}</strong></td>
+            <td>${esc(r.job || '-')}</td>
+            <td>${esc(r.company || '-')}</td>
+            <td>${esc(r.location || '-')}</td>
+            <td>${esc(r.platform)}</td>
+            <td>${r.handle ? '@' + esc(r.handle) : '-'}</td>
+            <td>${r.confidence != null ? Math.round(r.confidence * 100) + '%' : '-'}</td>
+            <td><span class="badge ${r.status === 'ok' || r.status === 'auto_selected' || r.status === 'direct' ? 'ok' : (r.status === 'needs_clues' ? 'err' : 'warn')}">${esc(r.status)}</span></td>
+            <td><a href="${esc(r.url)}" target="_blank">${esc(r.url)}</a></td>
+          </tr>
+        `).join('');
+      } else {
+        recordsCard.classList.add('hidden');
+      }
+
+      // Always show Bot Finder & Candidate Matches panel for every search
+      const resolutions = data.resolutions || [];
+      const botFinderCard = document.getElementById('botFinderCard');
+      const botFinderBody = document.getElementById('botFinderBody');
+      botFinderCard.classList.remove('hidden');
+      botFinderBody.innerHTML = resolutions.map(r => `
+        <div style="margin-bottom:14px;">
+          <strong>${esc(r.platform.toUpperCase())}</strong> &bull;
+          <span class="badge ${r.decision === 'auto_selected' || r.decision === 'direct' ? 'ok' : (r.decision === 'needs_clues' ? 'err' : 'warn')}">${esc(r.decision)}</span>
+          <span class="cand-meta"> — ${esc(r.message)}</span>
+          ${(r.suggestions || []).length ? r.suggestions.map((s, idx) => `
+            <label class="cand-item">
+              <input type="checkbox" class="cand-pick" value="${esc(s.url)}" ${idx === 0 ? 'checked' : ''} />
+              <div>
+                <div>
+                  <strong>${esc(s.entity || s.display_name || s.handle)}</strong>
+                  ${s.handle ? `(@${esc(s.handle)})` : ''}
+                  (${Math.round(s.score * 100)}% match) &bull;
+                  <a href="${esc(s.url)}" target="_blank">${esc(s.url)}</a>
+                </div>
+                <div class="cand-meta">
+                  Job: ${esc(s.job || '-')} &bull; Company: ${esc(s.company || '-')} &bull; Location: ${esc(s.location || '-')}
+                </div>
+                <div class="cand-meta">${esc(s.match_reason)}</div>
+                ${s.bio ? `<div class="cand-meta">${esc(s.bio.slice(0, 200))}</div>` : ''}
+              </div>
+            </label>
+          `).join('') : '<div class="cand-meta" style="margin-top:6px;">No candidates found on this platform yet — edit clues above and click Re-Run Bot Find.</div>'}
+        </div>
+      `).join('');
+
+      const resultsCard = document.getElementById('resultsCard');
+      const resultsBody = document.getElementById('resultsBody');
+      if ((data.results || []).length) {
+        resultsCard.classList.remove('hidden');
+        resultsBody.innerHTML = data.results.map(item => {
+          const cls = item.status === 'ok' ? 'ok' : (item.status === 'auth_required' || item.status === 'captcha_required' || item.status === 'rate_limited' ? 'warn' : 'err');
+          return `
+            <div class="card" style="background: var(--bg); margin-bottom: 0;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong>${esc(item.platform.toUpperCase())}</strong>
+                <span>
+                  <span class="badge ${cls}">${esc(item.status)}</span>
+                  <span class="pill">${esc(item.tier_used)}${item.cached ? ' (cached)' : ''}</span>
+                </span>
+              </div>
+              <h4 style="margin:8px 0 4px;">${esc(item.entity || item.display_name || item.handle || item.url)}</h4>
+              <div class="cand-meta">
+                Job: ${esc(item.job || '-')} &bull; Company: ${esc(item.company || '-')} &bull; Location: ${esc(item.location || '-')}
+              </div>
+              <div class="cand-meta"><a href="${esc(item.url)}" target="_blank">${esc(item.url)}</a></div>
+              ${item.bio ? `<p style="font-size:0.88rem;">${esc(item.bio)}</p>` : ''}
+              ${item.followers != null ? `<div class="cand-meta">Followers: ${item.followers.toLocaleString()}</div>` : ''}
+              ${item.status_detail ? `<div class="cand-meta" style="color:#fcd34d; margin-top:6px;">${esc(item.status_detail)}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+      } else {
+        resultsCard.classList.add('hidden');
+      }
+
+      document.getElementById('rawCard').classList.remove('hidden');
+      document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);
+    }
+
+    loadHealth();
+  </script>
+</body>
+</html>
